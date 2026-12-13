@@ -1,0 +1,37 @@
+{
+  "scenario": "E5",
+  "arch_internal": "resnet",
+  "BACKBONE": "resnet50",
+  "MODEL_LABEL": "ResNet50 (fine-tune 1e-5)",
+  "MODEL_PATH": "models/best_model.keras",
+  "deploy_fold": 3,
+  "use_rembg": true,
+  "hyperparams": {
+    "arch": "resnet",
+    "aug": true,
+    "ft_lr": 1e-05
+  },
+  "label_convention": "p_fresh >= 0.5 -> Ayam Segar (good), p_fresh < 0.5 -> Tidak Layak Konsumsi (bad)",
+  "thr_fresh_default": 0.5,
+  "thr_fresh_tuned_recall95": 0.71,
+  "test_metrics_thr05": {
+    "acc": 0.894,
+    "precision_bad": 0.781,
+    "recall_bad": 1.0,
+    "specificity_good": 0.83,
+    "f1_bad": 0.877,
+    "f1_macro": 0.892,
+    "roc_auc": 0.972,
+    "pr_auc_bad": 0.95
+  },
+  "test_metrics_tuned": {
+    "acc": 0.877,
+    "precision_bad": 0.754,
+    "recall_bad": 1.0,
+    "specificity_good": 0.802,
+    "f1_bad": 0.859,
+    "f1_macro": 0.875,
+    "roc_auc": 0.972,
+    "pr_auc_bad": 0.95
+  }
+}
