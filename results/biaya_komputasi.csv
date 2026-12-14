@@ -1,0 +1,8 @@
+config,model,params,trainable,menit_per_fold,inferensi_ms,ukuran_MB
+B0,Simple CNN (from scratch),390113,389153,0.83,14.87,1.56
+E1,MobileNetV2 (frozen),2259265,1281,1.18,155.19,9.18
+E2,MobileNetV2 (fine-tune 1e-5),2259265,1196161,1.88,154.84,9.18
+E3,"MobileNetV2 (fine-tune 1e-5, no aug)",2259265,1196161,1.26,152.52,9.18
+E4,MobileNetV2 (fine-tune 1e-4),2259265,1196161,1.75,156.31,9.18
+E5,ResNet50 (fine-tune 1e-5),23589761,8921089,2.74,227.1,90.62
+E6,ResNet50 (regularized AdamW),23589761,4461569,2.5,227.87,90.62
