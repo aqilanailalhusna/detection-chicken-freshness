@@ -8,7 +8,6 @@ import zipfile
 from pathlib import Path
 import base64
 
-# Kurangi konsumsi memori & lonjakan alokasi thread TensorFlow/ONNX di Windows
 os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("OMP_NUM_THREADS", "2")
@@ -132,7 +131,6 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 
 def _build_fallback_model(tf):
-    """Bangun ulang arsitektur model yang identik dengan notebook agar tetap kompatibel lintas versi Keras."""
     layers, models = tf.keras.layers, tf.keras.models
     shape = (IMG_SIZE, IMG_SIZE, 3)
 
@@ -180,14 +178,12 @@ def load_model():
         return None
     import tensorflow as tf
 
-    # Batasi jumlah thread CPU agar alokasi virtual memory di Windows tetap rendah
     try:
         tf.config.threading.set_intra_op_parallelism_threads(2)
         tf.config.threading.set_inter_op_parallelism_threads(2)
     except Exception:
         pass
 
-    # 1. Jalur paling hemat memori & aman lintas versi Keras: ekstrak bobot langsung dari .keras
     try:
         with zipfile.ZipFile(MODEL_PATH, "r") as zf:
             weights_bytes = zf.read("model.weights.h5")
@@ -206,7 +202,6 @@ def load_model():
         tf.keras.backend.clear_session()
         gc.collect()
 
-        # 2. Fallback: patch config.json & muat langsung lewat load_model
         try:
             with zipfile.ZipFile(MODEL_PATH, "r") as zin:
                 cfg = json.loads(zin.read("config.json").decode("utf-8"))
@@ -246,7 +241,6 @@ def load_rembg_session():
 
 
 def prepare_image(img: Image.Image) -> Image.Image:
-    """Siapkan gambar 224x224 identik dengan pipeline training (termasuk rembg jika use_rembg=True)."""
     img = ImageOps.exif_transpose(img).convert("RGB")
     if not USE_REMBG:
         return img.resize((IMG_SIZE, IMG_SIZE), Image.BILINEAR)
