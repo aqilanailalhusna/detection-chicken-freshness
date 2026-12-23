@@ -589,7 +589,7 @@ def screen_about():
         "<div class='cc-card'><h4>Cara kerja</h4>Foto diperiksa kualitasnya, lalu model deep learning "
         "(transfer learning) menilai warna dan tekstur permukaan daging. Heatmap Grad-CAM menunjukkan "
         "area yang paling memengaruhi keputusan.</div>"
-        "<div class='cc-card'><h4>Cakupan</h4>Ayam mentah dalam bentuk potongan (dada, paha, sayap). "
+        "<div class='cc-card'><h4>Cakupan</h4>Ayam mentah dalam bentuk potongan. "
         "Tidak untuk ayam masak, ayam utuh, produk olahan, atau ayam beku.</div>"
         "<div class='cc-card'><h4>Batasan</h4>Hanya menilai tampilan visual. Tidak mendeteksi bau atau bakteri. "
         "Hasil dapat kurang akurat pada foto gelap, buram, atau latar yang sangat berbeda dari data latih.</div>"
