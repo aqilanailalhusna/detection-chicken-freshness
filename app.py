@@ -187,17 +187,14 @@ def load_model():
     try:
         with zipfile.ZipFile(MODEL_PATH, "r") as zf:
             weights_bytes = zf.read("model.weights.h5")
-        with tempfile.NamedTemporaryFile(suffix=".weights.h5", delete=False) as tmp:
-            tmp.write(weights_bytes)
-            tmp_path = Path(tmp.name)
-        del weights_bytes
-        try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir) / "model.weights.h5"
+            tmp_path.write_bytes(weights_bytes)
+            del weights_bytes
             model = _build_fallback_model(tf)
             model.load_weights(tmp_path)
             gc.collect()
             return model
-        finally:
-            tmp_path.unlink(missing_ok=True)
     except Exception as first_exc:
         tf.keras.backend.clear_session()
         gc.collect()
@@ -295,28 +292,28 @@ def predict_and_gradcam(model, img: Image.Image):
     proc_img = prepare_image(img)
     x = tf.convert_to_tensor(preprocess_tensor(proc_img))
     backbone = _find_backbone(model)
+    target_container = backbone if backbone is not None else model
+    conv_layer = target_container.get_layer(_last_conv_name(target_container))
+    grad_model = tf.keras.Model(
+        inputs=target_container.inputs,
+        outputs=[conv_layer.output, target_container.output],
+    )
 
-    if backbone is not None:
-        idx = model.layers.index(backbone)
-        head = model.layers[idx + 1:]
-        dense = head[-1]
-        with tf.GradientTape() as tape:
-            conv_out = backbone(x, training=False)
-            tape.watch(conv_out)
-            h = conv_out
-            for layer in head[:-1]:
+    with tf.GradientTape() as tape:
+        conv_out, base_out = grad_model(x, training=False)
+        tape.watch(conv_out)
+        if backbone is not None:
+            idx = model.layers.index(backbone)
+            h = base_out
+            for layer in model.layers[idx + 1:]:
                 h = layer(h, training=False)
-            z = tf.matmul(h, dense.kernel) + dense.bias
-            score = z[:, 0]
-            p_fresh_t = tf.sigmoid(score)
-            target = tf.where(score >= 0.0, score, -score)
-    else:
-        conv_name = _last_conv_name(model)
-        grad_model = tf.keras.Model(model.inputs, [model.get_layer(conv_name).output, model.output])
-        with tf.GradientTape() as tape:
-            conv_out, y = grad_model(x, training=False)
-            p_fresh_t = y[:, 0]
-            target = tf.where(p_fresh_t >= 0.5, p_fresh_t, 1.0 - p_fresh_t)
+            p_fresh_t = h[:, 0]
+        else:
+            p_fresh_t = base_out[:, 0]
+
+        clipped_p = tf.clip_by_value(p_fresh_t, 1e-7, 1.0 - 1e-7)
+        logits = tf.math.log(clipped_p / (1.0 - clipped_p))
+        target = tf.where(logits >= 0.0, logits, -logits)
 
     p_fresh = float(p_fresh_t.numpy().ravel()[0])
     grads = tape.gradient(target, conv_out)
@@ -456,8 +453,9 @@ def screen_home():
         "<li>Fokus tajam, jarak sekitar 20-30 cm</li><li>Gunakan alas polos</li></ul></details>",
         unsafe_allow_html=True)
     st.divider()
-    f1, f2 = st.columns(2)
-    f1.button("Tentang & Batasan Sistem", on_click=go, args=("about",), key="f_about")
+    if st.button("Tentang & Batasan Sistem", key="f_about"):
+        go("about")
+        st.rerun()
 
 
 def screen_preview():
@@ -473,7 +471,10 @@ def screen_preview():
 
     header("Pratinjau & Validasi", right=demo_toggle)
     st.image(img, use_container_width=True)
-    checks, msg = validate_image(img)
+    if st.session_state.get("validated_img_id") != id(img):
+        st.session_state["validation_cache"] = validate_image(img)
+        st.session_state["validated_img_id"] = id(img)
+    checks, msg = st.session_state["validation_cache"]
     if DEMO and st.session_state.force_fail:
         checks[1] = (False, "Gambar buram")
         msg = "Foto terlalu buram. Coba foto ulang dengan kamera yang lebih stabil."
